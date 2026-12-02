@@ -8,8 +8,8 @@
   :root{
     --bg:#f4f6fa; --card:#ffffff; --ink:#1f2937; --muted:#6b7280;
     --line:#e5e7eb; --accent:#2563eb; --accent-soft:#eff6ff;
-    --b1:#ef4444; --b2:#eab308; --b3:#2563eb; --b4:#ef4444;
-    --b1-soft:#fee2e2; --b2-soft:#fef9c3; --b3-soft:#dbeafe; --b4-soft:#fee2e2;
+    --b1:#22c55e; --b2:#eab308; --b3:#f97316; --b4:#ef4444;
+    --b1-soft:#dcfce7; --b2-soft:#fef9c3; --b3-soft:#ffedd5; --b4-soft:#fee2e2;
   }
   *{box-sizing:border-box;margin:0;padding:0}
   body{font-family:"Microsoft YaHei","PingFang SC","Segoe UI",sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
@@ -65,6 +65,9 @@
   .mini{width:100%;border-collapse:collapse;font-size:12px}
   .mini th,.mini td{padding:6px 8px}
   .mini th{background:#f1f5f9}
+  .mini tr.hot{background:#fee2e2}
+  .mini tr.hot td{color:#b91c1c}
+  .mini tr.hot td b{color:#991b1b}
   .tblwrap{max-height:460px;overflow:auto;border:1px solid var(--line);border-radius:8px}
   .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted);margin-bottom:12px}
   .legend i{width:10px;height:10px;border-radius:2px;display:inline-block;margin-right:4px;vertical-align:-1px}
@@ -75,8 +78,11 @@
   .empty{padding:26px;text-align:center;color:var(--muted)}
   .kpi-mini{display:flex;gap:24px;margin-top:14px;flex-wrap:wrap}
   .km{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 20px;text-align:center}
-  .km .t{font-size:12px;color:var(--muted)}
-  .km .v{font-size:17px;font-weight:700;margin-top:3px;font-variant-numeric:tabular-nums}
+  .km.k-green{background:#dcfce7;border-color:#4ade80}
+  .km.k-blue{background:#dbeafe;border-color:#60a5fa}
+  .km.k-red{background:#fee2e2;border-color:#f87171}
+  .km .t{font-size:12px;color:#374151}
+  .km .v{font-size:17px;font-weight:800;margin-top:3px;font-variant-numeric:tabular-nums;color:#111827}
   footer{margin-top:30px;color:var(--muted);font-size:12px;text-align:center}
   @media(max-width:800px){.totalcard{min-width:0;padding:20px 24px}.totalcard .v{font-size:30px}}
 </style>
@@ -177,7 +183,7 @@ let CURRENT_SOURCE = '内置数据：应收账款基础数据_上海区域12.1xl
 /* ============ 工具 ============ */
 const AGES = ['30天内','31-60天','61-90天','90天以上'];
 const AGE_KEY = {'30天内':'b1','31-60天':'b2','61-90天':'b3','90天以上':'b4'};
-const AGE_COLOR = {'30天内':'#ef4444','31-60天':'#eab308','61-90天':'#2563eb','90天以上':'#ef4444'};
+const AGE_COLOR = {'30天内':'#22c55e','31-60天':'#eab308','61-90天':'#f97316','90天以上':'#ef4444'};
 function bucket(d){ if(d<=30)return '30天内'; if(d<=60)return '31-60天'; if(d<=90)return '61-90天'; return '90天以上'; }
 function cleanSales(s){
   s = String(s||'').trim();
@@ -219,12 +225,12 @@ function renderTotal(){
   const over60 = DATA.filter(r=>r.age==='61-90天'||r.age==='90天以上').reduce((s,r)=>s+r.bal,0);
   const in30 = DATA.filter(r=>r.age==='30天内').reduce((s,r)=>s+r.bal,0);
   const cards=[
-    {t:'30天内（健康）', v:fmt(in30), p: total? (in30/total*100).toFixed(1)+'%':'-', c:'#dc2626'},
-    {t:'60天以上（关注）', v:fmt(over60), p: total? (over60/total*100).toFixed(1)+'%':'-', c:'#2563eb'},
-    {t:'90天以上（高危）', v:fmt(over90), p: total? (over90/total*100).toFixed(1)+'%':'-', c:'#dc2626'},
+    {t:'30天内（健康）', v:fmt(in30), p: total? (in30/total*100).toFixed(1)+'%':'-', k:'k-green'},
+    {t:'60天以上（关注）', v:fmt(over60), p: total? (over60/total*100).toFixed(1)+'%':'-', k:'k-blue'},
+    {t:'90天以上（高危）', v:fmt(over90), p: total? (over90/total*100).toFixed(1)+'%':'-', k:'k-red'},
   ];
   document.getElementById('miniKpis').innerHTML = cards.map(c=>
-    '<div class="km"><div class="t">'+c.t+'</div><div class="v" style="color:'+c.c+'">'+c.v+'</div><div class="t">占比 '+c.p+'</div></div>').join('');
+    '<div class="km '+c.k+'"><div class="t">'+c.t+'</div><div class="v">'+c.v+'</div><div class="t">占比 '+c.p+'</div></div>').join('');
 }
 
 function renderCompBars(){
@@ -242,7 +248,8 @@ function renderCompBars(){
 function miniTable(records){
   let h='<table class="mini"><thead><tr><th>客户名称</th><th>销售员</th><th>业务类型</th><th>欠款类别</th><th>欠款天数</th><th>账龄段</th><th>实际期末余额</th></tr></thead><tbody>';
   records.slice().sort((a,b)=>b.days-a.days||b.bal-a.bal).forEach(r=>{
-    h+='<tr><td style="text-align:left;white-space:normal">'+r.name+'</td><td>'+r.sales+'</td><td>'+r.biz+'</td><td>'+r.cat+'</td><td>'+r.days+'</td>'
+    const hot = r.age==='90天以上' ? ' class="hot"' : '';
+    h+='<tr'+hot+'><td style="text-align:left;white-space:normal">'+r.name+'</td><td>'+r.sales+'</td><td>'+r.biz+'</td><td>'+r.cat+'</td><td>'+r.days+'</td>'
       +'<td><span class="tag '+AGE_KEY[r.age]+'">'+r.age+'</span></td><td><b>'+fmtS(r.bal)+'</b></td></tr>';
   });
   return h+'</tbody></table>';
