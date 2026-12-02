@@ -8,8 +8,8 @@
   :root{
     --bg:#f4f6fa; --card:#ffffff; --ink:#1f2937; --muted:#6b7280;
     --line:#e5e7eb; --accent:#2563eb; --accent-soft:#eff6ff;
-    --b1:#22c55e; --b2:#eab308; --b3:#f97316; --b4:#ef4444;
-    --b1-soft:#dcfce7; --b2-soft:#fef9c3; --b3-soft:#ffedd5; --b4-soft:#fee2e2;
+    --b1:#ef4444; --b2:#eab308; --b3:#2563eb; --b4:#ef4444;
+    --b1-soft:#fee2e2; --b2-soft:#fef9c3; --b3-soft:#dbeafe; --b4-soft:#fee2e2;
   }
   *{box-sizing:border-box;margin:0;padding:0}
   body{font-family:"Microsoft YaHei","PingFang SC","Segoe UI",sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
@@ -60,8 +60,8 @@
   tr.detailrow td{padding:12px 16px 16px}
   .num{font-variant-numeric:tabular-nums}
   .tag{display:inline-block;border-radius:4px;padding:1px 8px;font-size:11.5px;font-weight:600}
-  .tag.b1{background:var(--b1-soft);color:#15803d}.tag.b2{background:var(--b2-soft);color:#a16207}
-  .tag.b3{background:var(--b3-soft);color:#c2410c}.tag.b4{background:var(--b4-soft);color:#b91c1c}
+  .tag.b1{background:var(--b1-soft);color:#b91c1c}.tag.b2{background:var(--b2-soft);color:#a16207}
+  .tag.b3{background:var(--b3-soft);color:#1d4ed8}.tag.b4{background:var(--b4-soft);color:#b91c1c}
   .mini{width:100%;border-collapse:collapse;font-size:12px}
   .mini th,.mini td{padding:6px 8px}
   .mini th{background:#f1f5f9}
@@ -177,7 +177,7 @@ let CURRENT_SOURCE = '内置数据：应收账款基础数据_上海区域12.1xl
 /* ============ 工具 ============ */
 const AGES = ['30天内','31-60天','61-90天','90天以上'];
 const AGE_KEY = {'30天内':'b1','31-60天':'b2','61-90天':'b3','90天以上':'b4'};
-const AGE_COLOR = {'30天内':'#22c55e','31-60天':'#eab308','61-90天':'#f97316','90天以上':'#ef4444'};
+const AGE_COLOR = {'30天内':'#ef4444','31-60天':'#eab308','61-90天':'#2563eb','90天以上':'#ef4444'};
 function bucket(d){ if(d<=30)return '30天内'; if(d<=60)return '31-60天'; if(d<=90)return '61-90天'; return '90天以上'; }
 function cleanSales(s){
   s = String(s||'').trim();
@@ -219,12 +219,12 @@ function renderTotal(){
   const over60 = DATA.filter(r=>r.age==='61-90天'||r.age==='90天以上').reduce((s,r)=>s+r.bal,0);
   const in30 = DATA.filter(r=>r.age==='30天内').reduce((s,r)=>s+r.bal,0);
   const cards=[
-    {t:'30天内（健康）', v:fmt(in30), p: total? (in30/total*100).toFixed(1)+'%':'-'},
-    {t:'60天以上（关注）', v:fmt(over60), p: total? (over60/total*100).toFixed(1)+'%':'-'},
-    {t:'90天以上（高危）', v:fmt(over90), p: total? (over90/total*100).toFixed(1)+'%':'-'},
+    {t:'30天内（健康）', v:fmt(in30), p: total? (in30/total*100).toFixed(1)+'%':'-', c:'#dc2626'},
+    {t:'60天以上（关注）', v:fmt(over60), p: total? (over60/total*100).toFixed(1)+'%':'-', c:'#2563eb'},
+    {t:'90天以上（高危）', v:fmt(over90), p: total? (over90/total*100).toFixed(1)+'%':'-', c:'#dc2626'},
   ];
   document.getElementById('miniKpis').innerHTML = cards.map(c=>
-    '<div class="km"><div class="t">'+c.t+'</div><div class="v">'+c.v+'</div><div class="t">占比 '+c.p+'</div></div>').join('');
+    '<div class="km"><div class="t">'+c.t+'</div><div class="v" style="color:'+c.c+'">'+c.v+'</div><div class="t">占比 '+c.p+'</div></div>').join('');
 }
 
 function renderCompBars(){
