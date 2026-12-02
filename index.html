@@ -236,10 +236,20 @@ function renderTotal(){
 function filterCompTable(){
   const q = (document.getElementById('compSearch').value||'').trim().toLowerCase();
   document.querySelectorAll('#cBody tr.clickable').forEach(tr=>{
+    const d = document.querySelector('#cBody tr.detailrow[data-for="'+tr.dataset.c+'"]');
     const hit = !q || tr.dataset.c.toLowerCase().includes(q);
     tr.style.display = hit ? '' : 'none';
-    const d = document.querySelector('#cBody tr.detailrow[data-for="'+tr.dataset.c+'"]');
-    if(d) d.style.display = (hit && d.classList.contains('open')) ? '' : 'none';
+    if(!d) return;
+    if(!hit){
+      d.style.display = 'none';
+    }else{
+      d.style.display = '';
+      if(q){
+        d.classList.add('open');
+        const b = tr.querySelector('.linkbtn');
+        if(b) b.textContent = '收起明细 ▴';
+      }
+    }
   });
 }
 
