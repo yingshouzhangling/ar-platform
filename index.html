@@ -194,7 +194,7 @@ function cleanSales(s){
 const fmt  = n => '¥' + n.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
 const fmtS = n => n.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
 const numV = v => { if(typeof v==='number')return v; const x=parseFloat(String(v==null?'':v).replace(/,/g,'')); return isNaN(x)?0:x; };
-function normalize(list){ list.forEach((r,i)=>{ r.seq=i+1; r.age=bucket(numV(r.days)); r.bal=numV(r.bal); r.days=numV(r.days); r.sales=cleanSales(r.sales); }); return list; }
+function normalize(list){ list = list.filter(r => numV(r.bal) > 0); list.forEach((r,i)=>{ r.seq=i+1; r.age=bucket(numV(r.days)); r.bal=numV(r.bal); r.days=numV(r.days); r.sales=cleanSales(r.sales); }); return list; }
 const TOTALv = () => DATA.reduce((s,r)=>s+r.bal,0);
 
 /* ============ 状态栏 ============ */
