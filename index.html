@@ -139,14 +139,13 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
     </div>
     <div class="kpi-mini" id="miniKpis" style="justify-content:center;margin-bottom:20px"></div>
 
-    <div class="section-title">各分公司欠款金额</div>
-    <div class="card">
-      <div class="hbars" id="compHBars"></div>
-    </div>
-
     <div class="section-title">分公司欠款明细 <span class="muted">（按账龄段交叉汇总，点击行展开该公司逐笔明细）</span></div>
     <div class="card">
       <div class="legend">
+        <span style="display:flex;align-items:center;gap:6px;margin-left:0">
+          <input type="text" id="compSearch" placeholder="🔍 输入分公司名称筛选…" autocomplete="off"
+            style="border:1px solid var(--line);border-radius:8px;padding:6px 12px;font-size:13px;width:220px;outline:none">
+        </span>
         <span><i style="background:var(--b1)"></i>30天内</span>
         <span><i style="background:var(--b2)"></i>31-60天</span>
         <span><i style="background:var(--b3)"></i>61-90天</span>
@@ -233,16 +232,15 @@ function renderTotal(){
     '<div class="km '+c.k+'"><div class="t">'+c.t+'</div><div class="v">'+c.v+'</div><div class="t">占比 '+c.p+'</div></div>').join('');
 }
 
-function renderCompBars(){
-  const comps=[...new Set(DATA.map(r=>r.comp))];
-  const sums=comps.map(c=>({c, v:DATA.filter(r=>r.comp===c).reduce((s,r)=>s+r.bal,0)})).sort((a,b)=>b.v-a.v);
-  const total=TOTALv(), max=Math.max(...sums.map(x=>x.v),1);
-  document.getElementById('compHBars').innerHTML = sums.map(x=>{
-    const w=x.v/max*100, pct= total? (x.v/total*100).toFixed(1):'0';
-    const inner = w>26 ? '<span>'+fmtS(x.v)+'</span>' : '';
-    return '<div class="hbar"><div class="nm"><span>'+x.c+'　<span class="pct" style="margin:0">占比 '+pct+'%</span></span><b>'+fmt(x.v)+'</b></div>'
-      + '<div class="track"><div class="fill" style="width:'+w+'%" title="'+x.c+'：'+fmt(x.v)+'（'+pct+'%）">'+inner+'</div></div></div>';
-  }).join('') || '<div class="empty">无数据</div>';
+/* 分公司搜索筛选 */
+function filterCompTable(){
+  const q = (document.getElementById('compSearch').value||'').trim().toLowerCase();
+  document.querySelectorAll('#cBody tr.clickable').forEach(tr=>{
+    const hit = !q || tr.dataset.c.toLowerCase().includes(q);
+    tr.style.display = hit ? '' : 'none';
+    const d = document.querySelector('#cBody tr.detailrow[data-for="'+tr.dataset.c+'"]');
+    if(d) d.style.display = (hit && d.classList.contains('open')) ? '' : 'none';
+  });
 }
 
 function miniTable(records){
@@ -332,9 +330,9 @@ function toggleSales(tr){
 /* ============ 总渲染 ============ */
 function renderAll(){
   renderTotal();
-  renderCompBars();
   renderCompTable();
   renderSales();
+  filterCompTable();
   showStatus('📊 当前数据：'+CURRENT_SOURCE+' · '+DATA.length+' 笔 · 合计 '+fmt(TOTALv()));
 }
 
@@ -440,12 +438,14 @@ document.getElementById('exportSalesCsv').onclick=()=>{
 };
 
 /* ============ 展开/收起 ============ */
-document.getElementById('expandAll').onclick=()=>document.querySelectorAll('#cBody tr.detailrow').forEach(x=>x.classList.add('open'));
-document.getElementById('collapseAll').onclick=()=>document.querySelectorAll('#cBody tr.detailrow').forEach(x=>x.classList.remove('open'));
+document.getElementById('expandAll').onclick=()=>{document.querySelectorAll('#cBody tr.detailrow').forEach(x=>x.classList.add('open'));filterCompTable();};
+document.getElementById('collapseAll').onclick=()=>{document.querySelectorAll('#cBody tr.detailrow').forEach(x=>x.classList.remove('open'));filterCompTable();};
+document.getElementById('compSearch').addEventListener('input', filterCompTable);
 
 /* ============ 初始化 ============ */
 DATA=normalize(RAW.map(r=>({...r})));
 renderAll();
+filterCompTable();
 </script>
 </body>
 </html>
