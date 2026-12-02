@@ -162,7 +162,11 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
     <div class="card" style="margin-bottom:14px">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
         <h3 style="margin:0"><span class="dot"></span>业务员欠款汇总 <span class="muted" id="salesInfo"></span></h3>
-        <button class="btn" id="exportSalesCsv">导出业务员汇总 CSV</button>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <input type="text" id="salesSearch" placeholder="🔍 输入业务员姓名筛选…" autocomplete="off"
+            style="border:1px solid var(--line);border-radius:8px;padding:6px 12px;font-size:13px;width:220px;outline:none">
+          <button class="btn" id="exportSalesCsv">导出业务员汇总 CSV</button>
+        </div>
       </div>
     </div>
     <div class="card">
@@ -337,12 +341,34 @@ function toggleSales(tr){
   if(btn) btn.textContent = d.classList.contains('open')?'收起▴':'明细';
 }
 
+/* 业务员搜索筛选 */
+function filterSalesTable(){
+  const q=(document.getElementById('salesSearch').value||'').trim().toLowerCase();
+  document.querySelectorAll('#sBody tr.clickable').forEach(tr=>{
+    const d=document.querySelector('#sBody tr.detailrow[data-sfor="'+tr.dataset.s+'"]');
+    const hit=!q||tr.dataset.s.toLowerCase().includes(q);
+    tr.style.display=hit?'':'none';
+    if(!d)return;
+    if(!hit){
+      d.style.display='none';
+    }else{
+      d.style.display='';
+      if(q){
+        d.classList.add('open');
+        const b=tr.querySelector('.linkbtn');
+        if(b) b.textContent='收起▴';
+      }
+    }
+  });
+}
+
 /* ============ 总渲染 ============ */
 function renderAll(){
   renderTotal();
   renderCompTable();
   renderSales();
   filterCompTable();
+  filterSalesTable();
   showStatus('📊 当前数据：'+CURRENT_SOURCE+' · '+DATA.length+' 笔 · 合计 '+fmt(TOTALv()));
 }
 
@@ -451,11 +477,13 @@ document.getElementById('exportSalesCsv').onclick=()=>{
 document.getElementById('expandAll').onclick=()=>{document.querySelectorAll('#cBody tr.detailrow').forEach(x=>x.classList.add('open'));filterCompTable();};
 document.getElementById('collapseAll').onclick=()=>{document.querySelectorAll('#cBody tr.detailrow').forEach(x=>x.classList.remove('open'));filterCompTable();};
 document.getElementById('compSearch').addEventListener('input', filterCompTable);
+document.getElementById('salesSearch').addEventListener('input', filterSalesTable);
 
 /* ============ 初始化 ============ */
 DATA=normalize(RAW.map(r=>({...r})));
 renderAll();
 filterCompTable();
+filterSalesTable();
 </script>
 </body>
 </html>
