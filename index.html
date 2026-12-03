@@ -163,6 +163,8 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
         <h3 style="margin:0"><span class="dot"></span>业务员欠款汇总 <span class="muted" id="salesInfo"></span></h3>
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <input type="text" id="salesCompSearch" placeholder="🔍 输入分公司筛选…" autocomplete="off"
+            style="border:1px solid var(--line);border-radius:8px;padding:6px 12px;font-size:13px;width:200px;outline:none">
           <input type="text" id="salesSearch" placeholder="🔍 输入业务员姓名筛选…" autocomplete="off"
             style="border:1px solid var(--line);border-radius:8px;padding:6px 12px;font-size:13px;width:220px;outline:none">
           <button class="btn" id="exportSalesCsv">导出业务员汇总 CSV</button>
@@ -316,7 +318,7 @@ function renderSales(){
     + AGES.map(a=>'<th>'+a+'</th>').join('')+'<th>欠款总金额</th><th>占比</th><th>笔数</th><th>客户数</th><th>操作</th></tr>';
   let body='';
   list.forEach(x=>{
-    body+='<tr class="clickable" data-s="'+x.sales+'"><td><b>'+x.sales+'</b></td><td>'+[...x.comps].join('、')+'</td>'
+    body+='<tr class="clickable" data-s="'+x.sales+'" data-comps="'+[...x.comps].join(',')+'"><td><b>'+x.sales+'</b></td><td>'+[...x.comps].join('、')+'</td>'
       + x.cells.map(v=>'<td>'+fmtS(v)+'</td>').join('')
       + '<td><b style="color:#1d4ed8">'+fmtS(x.total)+'</b></td><td>'+(total? (x.total/total*100).toFixed(1)+'%':'-')+'</td>'
       + '<td>'+x.recs.length+'</td><td>'+new Set(x.recs.map(r=>r.name)).size+'</td>'
@@ -341,19 +343,24 @@ function toggleSales(tr){
   if(btn) btn.textContent = d.classList.contains('open')?'收起▴':'明细';
 }
 
-/* 业务员搜索筛选 */
+/* 业务员搜索筛选（分公司 + 姓名，两栏叠加生效） */
 function filterSalesTable(){
+  const cq=(document.getElementById('salesCompSearch').value||'').trim().toLowerCase();
   const q=(document.getElementById('salesSearch').value||'').trim().toLowerCase();
+  const active = !!(cq||q);
   document.querySelectorAll('#sBody tr.clickable').forEach(tr=>{
     const d=document.querySelector('#sBody tr.detailrow[data-sfor="'+tr.dataset.s+'"]');
-    const hit=!q||tr.dataset.s.toLowerCase().includes(q);
+    const comps=(tr.dataset.comps||'').toLowerCase();
+    const hitC=!cq||comps.includes(cq);
+    const hitS=!q||tr.dataset.s.toLowerCase().includes(q);
+    const hit=hitC&&hitS;
     tr.style.display=hit?'':'none';
     if(!d)return;
     if(!hit){
       d.style.display='none';
     }else{
       d.style.display='';
-      if(q){
+      if(active){
         d.classList.add('open');
         const b=tr.querySelector('.linkbtn');
         if(b) b.textContent='收起▴';
@@ -478,6 +485,7 @@ document.getElementById('expandAll').onclick=()=>{document.querySelectorAll('#cB
 document.getElementById('collapseAll').onclick=()=>{document.querySelectorAll('#cBody tr.detailrow').forEach(x=>x.classList.remove('open'));filterCompTable();};
 document.getElementById('compSearch').addEventListener('input', filterCompTable);
 document.getElementById('salesSearch').addEventListener('input', filterSalesTable);
+document.getElementById('salesCompSearch').addEventListener('input', filterSalesTable);
 
 /* ============ 初始化 ============ */
 DATA=normalize(RAW.map(r=>({...r})));
