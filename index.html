@@ -200,6 +200,23 @@ const fmt  = n => '¥' + n.toLocaleString('zh-CN',{minimumFractionDigits:2,maxim
 const fmtS = n => n.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
 const numV = v => { if(typeof v==='number')return v; const x=parseFloat(String(v==null?'':v).replace(/,/g,'')); return isNaN(x)?0:x; };
 function normalize(list){ list = list.filter(r => numV(r.bal) !== 0); list.forEach((r,i)=>{ r.seq=i+1; r.age=bucket(numV(r.days)); r.bal=numV(r.bal); r.days=numV(r.days); r.sales=cleanSales(r.sales); }); return list; }
+
+/* ============ 本地持久化（导入结果记住，刷新/重开不丢） ============ */
+const LS_KEY='ar_platform_import_v1';
+function persistImport(rows, source, dateText){
+  try{ localStorage.setItem(LS_KEY, JSON.stringify({rows:rows, source:source, dateText:dateText, ts:Date.now()})); return true; }
+  catch(e){ return false; }
+}
+function loadPersist(){
+  try{
+    const s=localStorage.getItem(LS_KEY);
+    if(!s) return null;
+    const o=JSON.parse(s);
+    if(!o || !Array.isArray(o.rows) || !o.rows.length) return null;
+    return o;
+  }catch(e){ return null; }
+}
+function clearPersist(){ try{ localStorage.removeItem(LS_KEY); }catch(e){} }
 const TOTALv = () => DATA.reduce((s,r)=>s+r.bal,0);
 
 /* ============ 状态栏 ============ */
@@ -387,10 +404,13 @@ document.getElementById('fileInput').addEventListener('change',e=>{
   e.target.value='';
 });
 document.getElementById('restoreBtn').onclick=()=>{
+  clearPersist();
   DATA=normalize(RAW.map(r=>({...r})));
   CURRENT_SOURCE='内置数据：应收账款基础数据_上海区域12.1xlsx.xlsx';
+  document.getElementById('dateBadge').textContent='数据截止 2026-12-01';
   document.getElementById('restoreBtn').style.display='none';
   renderAll();
+  showStatus('已恢复内置 12.1 版数据，本机保存的导入数据已清除');
 };
 
 function importWorkbook(file){
@@ -450,10 +470,12 @@ function importWorkbook(file){
       if(out.length===0) throw new Error('未解析到有效数据行');
       DATA=normalize(out);
       CURRENT_SOURCE='已导入：'+file.name+'（工作表「'+sheetName+'」，解析 '+DATA.length+' 笔）';
+      const dateText='数据截止 '+(file.name.match(/(\d{1,2})\.(\d{1,2})/)? file.name.match(/(\d{1,2})\.(\d{1,2})/)[0] : '—');
       document.getElementById('restoreBtn').style.display='inline-block';
-      document.getElementById('dateBadge').textContent='数据截止 '+(file.name.match(/(\d{1,2})\.(\d{1,2})/)? file.name.match(/(\d{1,2})\.(\d{1,2})/)[0] : '—');
+      document.getElementById('dateBadge').textContent=dateText;
+      const saved=persistImport(out, CURRENT_SOURCE, dateText);
       renderAll();
-      showStatus('✅ 导入成功：'+file.name+' · 工作表「'+sheetName+'」 · '+DATA.length+' 笔 · 合计 '+fmt(TOTALv()));
+      showStatus('✅ 导入成功：'+file.name+' · '+DATA.length+' 笔 · 合计 '+fmt(TOTALv())+(saved?' · 已保存到本机，刷新不丢':' · ⚠本机存储不可用'));
     }catch(err){
       showStatus('❌ 导入失败：'+err.message, true);
       alert('导入失败：'+err.message+'\n\n请确认选择的是包含"欠款明细"工作表的基础数据表格。');
@@ -487,9 +509,19 @@ document.getElementById('compSearch').addEventListener('input', filterCompTable)
 document.getElementById('salesSearch').addEventListener('input', filterSalesTable);
 document.getElementById('salesCompSearch').addEventListener('input', filterSalesTable);
 
-/* ============ 初始化 ============ */
-DATA=normalize(RAW.map(r=>({...r})));
-renderAll();
+/* ============ 初始化：优先加载本机保存的导入数据 ============ */
+const persisted=loadPersist();
+if(persisted){
+  DATA=normalize(persisted.rows.map(r=>({...r})));
+  CURRENT_SOURCE=persisted.source||'已导入数据（本机保存）';
+  document.getElementById('dateBadge').textContent=persisted.dateText||'数据截止 —';
+  document.getElementById('restoreBtn').style.display='inline-block';
+  renderAll();
+  showStatus('📂 已自动加载本机保存的数据：'+DATA.length+' 笔 · 合计 '+fmt(TOTALv())+'（点右上角"恢复内置数据"可还原）');
+}else{
+  DATA=normalize(RAW.map(r=>({...r})));
+  renderAll();
+}
 filterCompTable();
 filterSalesTable();
 </script>
