@@ -234,7 +234,7 @@ function normalize(list){ list = list.filter(r => numV(r.bal) !== 0); list.forEa
 /* ============ 本地持久化（导入结果记住，刷新/重开不丢） ============ */
 const LS_KEY='ar_platform_import_v1';
 function persistImport(rows, source, dateText){
-  try{ localStorage.setItem(LS_KEY, JSON.stringify({rows:rows, source:source, dateText:dateText, ts:Date.now()})); return true; }
+  try{ localStorage.setItem(LS_KEY, JSON.stringify({rows:rows, source:source, dateText:dateText, ts:Date.now(), manual:true})); return true; }
   catch(e){ return false; }
 }
 function loadPersist(){
@@ -442,7 +442,7 @@ document.getElementById('restoreBtn').onclick=()=>{
   document.getElementById('dateBadge').textContent='数据截止 12.17';
   document.getElementById('restoreBtn').style.display='none';
   renderAll();
-  showStatus('已恢复内置 12.17 版数据，本机保存的导入数据已清除');
+  showStatus('已恢复内置 12.17 版数据，本机保存的导入数据已清除；刷新后将自动加载云端最新数据');
 };
 
 function importWorkbook(file){
@@ -634,7 +634,13 @@ document.getElementById('salesCompSearch').addEventListener('input', filterSales
 /* ============ 初始化：云端 data.json（最新）→ 本机保存 → 内置 ============ */
 const builtinD=dateNum(document.getElementById('dateBadge').textContent); // 页面内置数据日期
 let persisted=loadPersist();
-if(persisted && dateNum(persisted.dateText)<builtinD){ clearPersist(); persisted=null; } // 本机旧数据低于内置则丢弃
+/* 兼容迁移：无标记但日期不低于内置的数据视为用户此前导入，补标记后永久保留 */
+if(persisted && persisted.manual!==true && dateNum(persisted.dateText)>=builtinD){
+  persisted.manual=true;
+  try{ localStorage.setItem(LS_KEY, JSON.stringify(persisted)); }catch(e){}
+}
+const isManual=!!(persisted && persisted.manual===true); // 用户手动导入的数据：最高优先级
+if(persisted && !isManual && dateNum(persisted.dateText)<builtinD){ clearPersist(); persisted=null; } // 仅历史旧缓存按日期清理，手动导入永不丢弃
 if(persisted){
   DATA=normalize(persisted.rows.map(r=>({...r})));
   CURRENT_SOURCE=persisted.source||'已导入数据（本机保存）';
@@ -652,6 +658,7 @@ filterSalesTable();
 /* 云端最新数据：打开页面自动拉取同目录 data.json，任何设备打开都是最新 */
 (function loadCloud(){
   if(location.protocol==='file:') return;   // 本地双击离线打开时跳过
+  if(isManual) return;   // 用户手动导入的数据最高优先级，绝不被云端 data.json 覆盖
   fetch('data.json?t='+Date.now(), {cache:'no-store'})
     .then(r=> r.ok ? r.json() : null)
     .then(cloud=>{
