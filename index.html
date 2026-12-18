@@ -2,6 +2,9 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>应收账款账龄分析平台 · 上海区域</title>
 <style>
@@ -225,6 +228,7 @@ function cleanSales(s){
 const fmt  = n => '¥' + n.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
 const fmtS = n => n.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
 const numV = v => { if(typeof v==='number')return v; const x=parseFloat(String(v==null?'':v).replace(/,/g,'')); return isNaN(x)?0:x; };
+function dateNum(d){ const m=String(d||'').match(/(\d{1,2})\.(\d{1,2})/); return m ? (Number(m[1])*100+Number(m[2])) : 0; }
 function normalize(list){ list = list.filter(r => numV(r.bal) !== 0); list.forEach((r,i)=>{ r.seq=i+1; r.age=bucket(numV(r.days)); r.bal=numV(r.bal); r.days=numV(r.days); r.sales=cleanSales(r.sales); }); return list; }
 
 /* ============ 本地持久化（导入结果记住，刷新/重开不丢） ============ */
@@ -650,8 +654,9 @@ filterSalesTable();
     .then(r=> r.ok ? r.json() : null)
     .then(cloud=>{
       if(!cloud || !Array.isArray(cloud.rows) || !cloud.rows.length) return;
-      const cloudTs=Number(cloud.updatedAt)||0;
-      if(persisted && (Number(persisted.ts)||0) > cloudTs) return; // 本机手动导入的更新，保留本机
+      const cloudD=dateNum(cloud.date||cloud.dateText);
+      const localD=dateNum(persisted&&persisted.dateText);
+      if(persisted && localD>cloudD) return; // 仅当本机数据日期更新时保留本机，否则云端最新覆盖
       DATA=normalize(cloud.rows.map(r=>({...r})));
       CURRENT_SOURCE=cloud.source||'云端数据';
       document.getElementById('dateBadge').textContent=cloud.dateText||('数据截止 '+(cloud.date||'—'));
