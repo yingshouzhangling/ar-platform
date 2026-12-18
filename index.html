@@ -632,7 +632,9 @@ document.getElementById('salesSearch').addEventListener('input', filterSalesTabl
 document.getElementById('salesCompSearch').addEventListener('input', filterSalesTable);
 
 /* ============ 初始化：云端 data.json（最新）→ 本机保存 → 内置 ============ */
-const persisted=loadPersist();
+const builtinD=dateNum(document.getElementById('dateBadge').textContent); // 页面内置数据日期
+let persisted=loadPersist();
+if(persisted && dateNum(persisted.dateText)<builtinD){ clearPersist(); persisted=null; } // 本机旧数据低于内置则丢弃
 if(persisted){
   DATA=normalize(persisted.rows.map(r=>({...r})));
   CURRENT_SOURCE=persisted.source||'已导入数据（本机保存）';
