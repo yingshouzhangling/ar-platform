@@ -230,10 +230,15 @@ const fmtS = n => n.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFract
 const numV = v => { if(typeof v==='number')return v; const x=parseFloat(String(v==null?'':v).replace(/,/g,'')); return isNaN(x)?0:x; };
 function dateNum(d){ const m=String(d||'').match(/(\d{1,2})\.(\d{1,2})/); return m ? (Number(m[1])*100+Number(m[2])) : 0; }
 /* 按 K 列订单号合并：同订单号 AY 实际期末余额求和，显示最终欠款金额 */
+function baseOrder(o){
+  const s=String(o==null?'':o).trim();
+  /* 去掉末尾拆单序号 -1/-2（- + 1~2位数字）；订单号主体的6位流水段如 -034261 不受影响 */
+  return s.replace(/-\d{1,2}$/,'');
+}
 function mergeByOrder(list){
   const groups={}, singles=[];
   list.forEach(r=>{
-    const key=String(r.order==null?'':r.order).trim();
+    const key=baseOrder(r.order);
     if(!key){ singles.push(r); return; }
     (groups[key]=groups[key]||[]).push(r);
   });
